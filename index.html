@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+
+    <title>Motion Music - YouTube Player</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #141719;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+        }
+
+        #player-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #player {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        #status {
+            position: fixed;
+            bottom: 12px;
+            left: 12px;
+            color: #aaaaaa;
+            font-size: 12px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="player-container">
+        <div id="player"></div>
+    </div>
+
+    <div id="status">Initializing YouTube player...</div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const requestedVideo = params.get("v");
+
+        const videoId =
+            requestedVideo && /^[A-Za-z0-9_-]{11}$/.test(requestedVideo)
+            ? requestedVideo
+            : "thJgU9jkdU4";
+
+        let player;
+
+        function reportStatus(message) {
+            document.getElementById("status").textContent = message;
+
+            if (window.chrome && window.chrome.webview) {
+                window.chrome.webview.postMessage(message);
+            }
+        }
+
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player("player", {
+                width: "100%",
+                height: "100%",
+                videoId: videoId,
+
+                playerVars: {
+                    autoplay: 0,
+                    controls: 1,
+                    fs: 1,
+                    playsinline: 1,
+                    origin: window.location.origin
+                },
+
+                events: {
+                    onReady: function () {
+                        reportStatus("YouTube player ready");
+                    },
+
+                    onStateChange: function (event) {
+                        if (event.data === YT.PlayerState.PLAYING) {
+                            reportStatus("Video playing");
+                        }
+
+                        if (event.data === YT.PlayerState.PAUSED) {
+                            reportStatus("Video paused");
+                        }
+
+                        if (event.data === YT.PlayerState.ENDED) {
+                            reportStatus("Video ended");
+                        }
+                    },
+
+                    onError: function (event) {
+                        reportStatus("YouTube error: " + event.data);
+                    }
+                }
+            });
+        }
+    </script>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+</body>
+</html>
